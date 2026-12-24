@@ -1,0 +1,35 @@
+{
+  "name": "krunker-editor",
+  "version": "0.1.0",
+  "description": "alpha0.0.1",
+  "author": "zangi@zangi.dev",
+  "homepage": "https://github.com/zangixd/krunker-editor-pp",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/zangixd/krunker-editor-pp.git"
+  },
+  "license": "GPL-3.0-only",
+  "keywords": [],
+  "main": "src/main.ts",
+  "type": "module",
+  "scripts": {
+    "dev": "vite"
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "12.29.0",
+      "onFail": "download"
+    }
+  },
+  "packageManager": "pnpm@12.29.0",
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/three": "0.188.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2"
+  },
+  "dependencies": {
+    "three": "^0.188.0"
+  }
+}
