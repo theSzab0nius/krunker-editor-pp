@@ -15,7 +15,8 @@ const scriptButton = document.querySelector<HTMLButtonElement>("#script");
 if (!scriptButton) {
   throw new Error("Script button does not exist");
 }
-setupScriptButton(scriptButton);
+let scriptWindow: Window | null = null;
+setupScriptButton(scriptButton, scriptWindow);
 
 
 const renderer = new RenderEngine({}, canvasArea);

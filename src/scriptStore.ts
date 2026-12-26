@@ -2,6 +2,8 @@ export class ScriptStore {
 	readonly #scripts = new Map<string, string>();
 
 	usingExternal = false;
+    folder: FileSystemDirectoryHandle | null = null;
+    
     key = 'TotJanos_';
 
 	check(name: string): string | undefined {
@@ -49,10 +51,12 @@ export class ScriptStore {
 
 	//file
 	#fileput(name: string, script: string): void {
+        console.warn("Saving to a file is not implemented yet");
 		//TODO saving to a file
 	}
 
 	async #fileload(name: string): Promise<string | null> {
+        console.warn("Loading from a file is not implemented yet");
 		//TODO loading from a file
 		return null;
 	}

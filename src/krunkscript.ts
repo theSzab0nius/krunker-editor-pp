@@ -49,6 +49,12 @@ monaco.languages.setLanguageConfiguration("krunkscript", {
         { open: '"', close: '"' },
         { open: "'", close: "'" },
     ],
+    folding: {
+    markers: {
+        start: /^\s*#\s*region\b/,
+        end: /^\s*#\s*endregion\b/,
+    },
+},
 });
 
 monaco.editor.defineTheme("krunk-dark", {

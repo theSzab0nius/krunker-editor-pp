@@ -49,6 +49,7 @@ if (!scriptArea) {
     throw new Error("Script area does not exist");
 }
 const editor = monaco.editor.create(scriptArea, {
+    wordBasedSuggestions: "off",
     language: "krunkscript",
     theme: "krunk-dark",
     automaticLayout: true,
