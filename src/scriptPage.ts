@@ -1,4 +1,8 @@
 import { ScriptStore } from './scriptStore.ts';
+import * as monaco from "monaco-editor";
+import EditorWorker from "monaco-editor/editor/editor.worker?worker";
+
+self.MonacoEnvironment = { getWorker: () => new EditorWorker() };
 
 const scriptStore = new ScriptStore();
 const scriptFiles = ["client", "server", "shared"];
@@ -40,22 +44,26 @@ if (debug) {
 }
 
 const scriptArea = document.getElementById("script-area");
-if (!(scriptArea instanceof HTMLTextAreaElement)) {
+if (!scriptArea) {
   throw new Error("Script area does not exist");
 }
-
+const editor = monaco.editor.create(scriptArea, {
+  theme: "vs-dark",
+  automaticLayout: true,
+});
 
 
 const showFile = (name: string): void => {
   openFile = name;
-  scriptArea.value = scriptStore.check(openFile) ?? "";
+  const scriptContent = scriptStore.check(openFile) ?? "";
+  editor.setValue(scriptContent);
 };
 let openFile = "client";
 
 showFile(openFile);
 
-scriptArea.addEventListener("input", () => {
-  scriptStore.put(openFile, scriptArea.value);
+editor.onDidChangeModelContent(() => {
+  scriptStore.put(openFile, editor.getValue());
 });
 
 for (const name of scriptFiles) {
