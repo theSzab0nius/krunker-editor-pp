@@ -8,13 +8,17 @@ self.MonacoEnvironment = { getWorker: () => new EditorWorker() };
 
 const scriptStore = new ScriptStore();
 const scriptFiles = ["client", "server", "shared"];
+const models = new Map<string, monaco.editor.ITextModel>();
 
 // load any saved script files into the script store,
 // if none exist create new ones
 
 for (const script of scriptFiles) {
     const savedScript = await scriptStore.load(script);
-    scriptStore.put(script, savedScript ?? `# ${script} script`);
+    const text = savedScript ?? `# ${script} script`;
+
+    scriptStore.put(script, text);
+    models.set(script, monaco.editor.createModel(text, "krunkscript"));
 }
 
 // create monaco editor
@@ -25,7 +29,6 @@ if (!scriptArea) {
 }
 const editor = monaco.editor.create(scriptArea, {
     wordBasedSuggestions: "off",
-    language: "krunkscript",
     theme: "krunk-dark",
     automaticLayout: true,
 });
@@ -45,8 +48,7 @@ function validate(){
 
 const showFile = (name: string): void => {
     openFile = name;
-    const scriptContent = scriptStore.check(openFile) ?? "";
-    editor.setValue(scriptContent);
+    editor.setModel(models.get(name) ?? null);
 };
 
 let openFile = "client";
