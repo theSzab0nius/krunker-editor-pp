@@ -4,7 +4,7 @@ import { RenderEngine } from './render.ts';
 import { Player } from './player.ts';
 import { MapManager } from './map.ts';
 import { GizmoHelper } from './gizmo.ts';
-import { setupScriptButton } from './script.ts';
+import { setupScriptButton } from './scripting/script.ts';
 import type { ShapeType } from './shapes.ts';
 
 const canvasArea = document.getElementById("canvas-area");

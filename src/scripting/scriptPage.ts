@@ -1,7 +1,9 @@
 import { ScriptStore } from './scriptStore.ts';
 import * as monaco from "monaco-editor";
 import EditorWorker from "monaco-editor/editor/editor.worker?worker";
-import "./krunkscript.ts";
+import "./data/krunkscript.ts";
+import "./completion.ts";
+import { getName, getParam, getInsert, getParent } from './completion.ts';
 
 self.MonacoEnvironment = { getWorker: () => new EditorWorker() };
 
@@ -55,6 +57,23 @@ const editor = monaco.editor.create(scriptArea, {
     automaticLayout: true,
 });
 
+//console.log(getName("addCube(aid: str, colr: str): obj"));
+//console.log(getName("PI: num"));
+//console.log(getName("SCENE"));
+
+//console.log(getParam("addCube(aid: str, colr: str): obj"));
+//console.log(getParam("PI: num"));
+//console.log(getParam("clear()"));
+//console.log(getParam("SCENE"));
+
+//console.log(getInsert("addCube(aid: str, colr: str): obj"));
+//console.log(getInsert("PI: num"));
+//console.log(getInsert("clear()"));
+//console.log(getInsert("SCENE"));
+
+//console.log(getParent("GAME.SCENE.add"));
+//console.log(getParent("num x = GAME."));
+//console.log(getParent("obj ball = cre"));
 
 const showFile = (name: string): void => {
     openFile = name;
@@ -77,10 +96,11 @@ for (const name of scriptFiles) {
 }
 
 document.getElementById("validate")?.addEventListener("click", () => {
-    for (const script of scriptFiles) {
-        const scriptContent = scriptStore.check(script);
-        if (scriptContent === undefined) {
-        console.warn(`${script} script is missing`);
-        }
+    const scriptContent = scriptStore.check(openFile);
+    if (scriptContent === undefined) {
+        console.warn(`${openFile} script is missing`);
     }
+
+    console.log(`${openFile} script content:`, scriptContent);
+
 });

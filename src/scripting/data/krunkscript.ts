@@ -1,4 +1,6 @@
 import * as monaco from "monaco-editor";
+import { api } from "./api.ts";
+import { getInsert, getName, getParent } from "../completion.ts";
 
 monaco.languages.register({ id: "krunkscript", extensions: [".krnk"] });
 
@@ -66,3 +68,64 @@ monaco.editor.defineTheme("krunk-dark", {
     ],
     colors: {},
 });
+
+monaco.languages.registerCompletionItemProvider("krunkscript", {
+    triggerCharacters: ["."],
+
+    provideCompletionItems(model, position) {
+        const word = model.getWordUntilPosition(position);
+        const line = model.getLineContent(position.lineNumber).slice(0, position.column - 1);
+
+        const range = {
+            startLineNumber: position.lineNumber,
+            endLineNumber: position.lineNumber,
+            startColumn: word.startColumn,
+            endColumn: word.endColumn,
+        };
+
+        const signatures = api[getParent(line)] ?? [];
+        const apiItems = signatures.map((signature) => ({
+                label: getName(signature),
+                detail: signature,
+                kind: monaco.languages.CompletionItemKind.Method,
+                insertText: getInsert(signature),
+                insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+                range,
+            }));
+        const snippetItems = snippets.map((snippet) => ({
+            label: snippet.label,
+            kind: monaco.languages.CompletionItemKind.Snippet,
+            insertText: snippet.insert,
+            insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+            range,
+        }));
+
+        if(getParent(line) !== ""){
+            return {
+                suggestions: apiItems
+            };
+        }
+        return {
+            suggestions: [...apiItems, ...snippetItems]
+        };
+    },
+});
+
+const snippets = [
+    {
+        label: "for",
+        insert: "for (num ${1:i} = 0; ${1:i} < ${2:count}; ${1:i}++) {\n\t$0\n}",
+    },
+    {
+        label: "if",
+        insert: "if (${1:condition}) {\n\t$0\n}",
+    },
+    {
+        label: "else",
+        insert: "else {\n\t$0\n}",
+    },
+    {
+        label: "while",
+        insert: "while (${1:condition}) {\n\t$0\n}",
+    }
+];

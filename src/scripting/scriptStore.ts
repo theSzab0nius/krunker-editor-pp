@@ -4,7 +4,7 @@ export class ScriptStore {
 	usingExternal = false;
     folder: FileSystemDirectoryHandle | null = null;
     
-    key = 'TotJanos_';
+    key = 'script-editor:';
 
 	check(name: string): string | undefined {
 		return this.#scripts.get(name);
