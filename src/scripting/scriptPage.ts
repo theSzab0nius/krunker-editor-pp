@@ -57,23 +57,23 @@ const editor = monaco.editor.create(scriptArea, {
     automaticLayout: true,
 });
 
-//console.log(getName("addCube(aid: str, colr: str): obj"));
-//console.log(getName("PI: num"));
-//console.log(getName("SCENE"));
 
-//console.log(getParam("addCube(aid: str, colr: str): obj"));
-//console.log(getParam("PI: num"));
-//console.log(getParam("clear()"));
-//console.log(getParam("SCENE"));
 
-//console.log(getInsert("addCube(aid: str, colr: str): obj"));
-//console.log(getInsert("PI: num"));
-//console.log(getInsert("clear()"));
-//console.log(getInsert("SCENE"));
+window.addEventListener("keydown", (event) => {
+    if ((event.ctrlKey || event.metaKey) && event.key === "s") {
+        event.preventDefault();
+        validate();
+    }
+});
 
-//console.log(getParent("GAME.SCENE.add"));
-//console.log(getParent("num x = GAME."));
-//console.log(getParent("obj ball = cre"));
+function validate(){
+    const scriptContent = scriptStore.check(openFile);
+    if (scriptContent === undefined) {
+        console.warn(`${openFile} script is missing`);
+    }
+
+    console.log(`${openFile} script content:`, scriptContent);
+}
 
 const showFile = (name: string): void => {
     openFile = name;
@@ -96,11 +96,5 @@ for (const name of scriptFiles) {
 }
 
 document.getElementById("validate")?.addEventListener("click", () => {
-    const scriptContent = scriptStore.check(openFile);
-    if (scriptContent === undefined) {
-        console.warn(`${openFile} script is missing`);
-    }
-
-    console.log(`${openFile} script content:`, scriptContent);
-
+    validate();
 });
