@@ -5,16 +5,19 @@ type FrameHandler = (delta: number, time: number) => void
 
 export class RenderEngine {
   readonly options: CONFIG.RenderEngineOptions;
+  readonly container: HTMLElement; 
 
   readonly scene: THREE.Scene;
   readonly camera: THREE.PerspectiveCamera;
   readonly renderer: THREE.WebGPURenderer;
+
   
   readonly #frameHandlers = new Map<string, FrameHandler>();
   #lastTime: number | null = null;
 
   constructor(options: Partial<CONFIG.RenderEngineOptions> = {}, container: HTMLElement = document.body) {
     this.options = {...CONFIG.DefaultRenderEngineOptions, ...options};
+    this.container = container;
 
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(
@@ -59,11 +62,14 @@ export class RenderEngine {
   };
 
   #resize = (): void => {
-    this.camera.aspect = window.innerWidth / window.innerHeight;
+    let width = this.container.clientWidth;
+    let height = this.container.clientHeight;
+
+    this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
 
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    this.renderer.setSize(window.innerWidth, window.innerHeight);
+    this.renderer.setSize(width, height);
   };
 
   dispose(): void {
