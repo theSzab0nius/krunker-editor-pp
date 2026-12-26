@@ -3,48 +3,21 @@ import * as monaco from "monaco-editor";
 import EditorWorker from "monaco-editor/editor/editor.worker?worker";
 import "./data/krunkscript.ts";
 import "./completion.ts";
-import { getName, getParam, getInsert, getParent } from './completion.ts';
 
 self.MonacoEnvironment = { getWorker: () => new EditorWorker() };
 
 const scriptStore = new ScriptStore();
 const scriptFiles = ["client", "server", "shared"];
-const debug = false;
+
+// load any saved script files into the script store,
+// if none exist create new ones
 
 for (const script of scriptFiles) {
-    const localScript = await scriptStore.load(script);
-    if (localScript !== null) {
-        scriptStore.put(script, localScript);
-    }
+    const savedScript = await scriptStore.load(script);
+    scriptStore.put(script, savedScript ?? `# ${script} script`);
 }
 
-const clientScript = scriptStore.check("client");
-const serverScript = scriptStore.check("server");
-const sharedScript = scriptStore.check("shared");
-
-const exists = clientScript !== undefined && serverScript !== undefined && sharedScript !== undefined;
-
-if (!exists) {
-    console.warn("One or more scripts do not exist");
-
-    for (const script of scriptFiles) {
-        const scriptContent = scriptStore.check(script);
-        if (scriptContent === undefined) {
-        scriptStore.put(script, `# ${script} script`);
-        }
-    }
-}
-
-if (debug) {
-    console.log("script");
-
-    
-    for (const script of scriptFiles) {
-        const scriptContent = scriptStore.check(script);
-        console.log(`${script} script content:`, scriptContent);
-    }
-    
-}
+// create monaco editor
 
 const scriptArea = document.getElementById("script-area");
 if (!scriptArea) {
@@ -57,15 +30,10 @@ const editor = monaco.editor.create(scriptArea, {
     automaticLayout: true,
 });
 
+//validate - not currently implemented
+//switch between files, save edits
 
-
-window.addEventListener("keydown", (event) => {
-    if ((event.ctrlKey || event.metaKey) && event.key === "s") {
-        event.preventDefault();
-        validate();
-    }
-});
-
+//TODO
 function validate(){
     const scriptContent = scriptStore.check(openFile);
     if (scriptContent === undefined) {
@@ -80,14 +48,16 @@ const showFile = (name: string): void => {
     const scriptContent = scriptStore.check(openFile) ?? "";
     editor.setValue(scriptContent);
 };
-let openFile = "client";
 
+let openFile = "client";
 showFile(openFile);
 
+// save edits
 editor.onDidChangeModelContent(() => {
     scriptStore.put(openFile, editor.getValue());
 });
 
+//handle events
 for (const name of scriptFiles) {
     const button = document.getElementById(name);
     if (!button) throw new Error(`Button ${name} does not exist`);
@@ -97,4 +67,11 @@ for (const name of scriptFiles) {
 
 document.getElementById("validate")?.addEventListener("click", () => {
     validate();
+});
+
+window.addEventListener("keydown", (event) => {
+    if ((event.ctrlKey || event.metaKey) && event.key === "s") {
+        event.preventDefault();
+        validate();
+    }
 });

@@ -3,8 +3,7 @@ export class ScriptStore {
 
 	usingExternal = false;
     folder: FileSystemDirectoryHandle | null = null;
-    
-    key = 'script-editor:';
+	mapName = "New_Map";
 
 	check(name: string): string | undefined {
 		return this.#scripts.get(name);
@@ -62,7 +61,7 @@ export class ScriptStore {
 	}
 
 	#prefix(name: string): string {
-		return `${this.key}${name}`;
+		return `script-editor:${this.mapName}:${name}`;
 	}
 
 }
