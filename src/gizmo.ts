@@ -3,11 +3,21 @@ import * as CONFIG from './config.ts'
 import { TransformControls, type TransformControlsMode } from 'three/addons/controls/TransformControls.js';
 import type { RenderEngine } from './render.ts';
 import type { MapManager, MapObject } from './map.ts';
+import { Settings, type Schema } from './settings.ts';
+
+const gizmoSchema = {
+  translateSnap: { type: 'number', label: 'Translation Snapping', default: 1, min: 0.001, max: 25, step: 0.001 },
+  rotateSnap: { type: 'number', label: 'Rotation Snapping', default: 15, min: 1, max: 45, step: 1 },
+  scaleSnap: { type: 'number', label: 'Scaling Snapping', default: 1, min: 0.001, max: 25, step: 0.001 },
+} as const satisfies Schema;
 
 const _toBase = new THREE.Matrix4().makeTranslation(0, -0.5, 0);
 const _fromBase = new THREE.Matrix4().makeTranslation(0, 0.5, 0);
 
 export class GizmoHelper {
+  readonly settings: Settings<typeof gizmoSchema>;
+  readonly #settingUnbinders: (() => void)[] = [];
+
   readonly #renderEngine: RenderEngine;
   readonly #mapManager: MapManager;
 
@@ -20,7 +30,13 @@ export class GizmoHelper {
     return this.#controls.axis !== null || this.#controls.dragging;
   }
 
-  constructor(renderEngine: RenderEngine, mapManager: MapManager, options: Partial<CONFIG.GizmoOptions> = {}) {
+  get selectedObject(): MapObject | null {
+    return this.#selectedObject;
+  }
+
+  constructor(renderEngine: RenderEngine, mapManager: MapManager) {
+    this.settings = new Settings('settings.gizmo', gizmoSchema);
+
     this.#renderEngine = renderEngine;
     this.#mapManager = mapManager;
 
@@ -28,8 +44,12 @@ export class GizmoHelper {
     this.#renderEngine.scene.add(this.#controls.getHelper());
     this.#renderEngine.scene.add(this.#holder);
     this.#controls.setMode('translate');
-
-    this.setSnapping({...CONFIG.DefaultGizmoOptions, ...options });
+    
+    this.#settingUnbinders.push(
+      this.settings.bind('translateSnap', (v) => this.#setSnapping('translate', v)),
+      this.settings.bind('rotateSnap', (v) => this.#setSnapping('rotate', v)),
+      this.settings.bind('scaleSnap', (v) => this.#setSnapping('scale', v)),
+    )
 
     this.#controls.addEventListener('objectChange', () => {
       const obj = this.#controls.object;
@@ -46,10 +66,12 @@ export class GizmoHelper {
     });
   }
 
-  setSnapping(options: CONFIG.GizmoOptions): void {
-    this.#controls.setTranslationSnap(options.translateSnap); 
-    this.#controls.setRotationSnap(THREE.MathUtils.degToRad(options.rotateSnap));
-    this.#controls.setScaleSnap(options.scaleSnap);
+  #setSnapping(mode: 'translate' | 'rotate' | 'scale', value: number): void {
+    switch (mode) {
+      case 'translate': return this.#controls.setTranslationSnap(value);
+      case 'rotate': return this.#controls.setRotationSnap(THREE.MathUtils.degToRad(value));
+      case 'scale': return this.#controls.setScaleSnap(value);
+    }
   }
 
   setMode(mode: TransformControlsMode): void {
@@ -65,7 +87,7 @@ export class GizmoHelper {
 
     this.#controls.attach(this.#holder);
   }
-
+  
   deselect(): void {
     this.#selectedObject = null;
     this.#controls.detach();

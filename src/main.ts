@@ -1,5 +1,5 @@
 import './utils/color-setup.ts';
-import { Controller } from './controls.ts';
+import { Controls } from './controls.ts';
 import { RenderEngine } from './render.ts';
 import { Player } from './player.ts';
 import { MapManager } from './map.ts';
@@ -14,7 +14,7 @@ player.setPosition(0, 0, 200);
 const map = await MapManager.create(renderer);
 const gizmo = new GizmoHelper(renderer, map);
 
-const controls = new Controller(renderer, map, gizmo, player);
+const controls = new Controls(renderer, map, gizmo, player);
 
 // temp
 let xOff = 0;

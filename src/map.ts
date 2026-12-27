@@ -52,7 +52,6 @@ export class MapManager {
 
   // map objects
   readonly #objects = new Map<string, MapObject>();
-  #selectedObject: MapObject | null = null;
 
   // environment
   #ambientLight = new THREE.AmbientLight(CONFIG.defaultAmbLightColor, CONFIG.defaultAmbLightIntensity * Math.PI);
@@ -203,7 +202,6 @@ export class MapManager {
     if (hit === undefined) return null;
 
     const object = this.#objects.get(this.#getBatchKey(hit.object as THREE.BatchedMesh, hit.batchId!)) ?? null;
-    this.#selectedObject = object;
     return object;
   }
 
@@ -289,7 +287,6 @@ export class MapManager {
     setTextureLayer(object, textureLayer);
 
     this.#objects.set(this.#getBatchKey(mesh, instanceId), object);
-    this.#selectedObject = object;
     return object;
   }
 
@@ -315,15 +312,12 @@ export class MapManager {
   /**
    * Removes a map object.
    */
-  deleteObject(object: MapObject | null = this.#selectedObject): void {
-    if (object === null) return;
+  deleteObject(object: MapObject): void {
     object.mesh.deleteInstance(object.instanceId);
     this.#wireBatch?.mesh.deleteInstance(object.wireInstanceId);
     this.#objects.delete(this.#getBatchKey(object.mesh, object.instanceId));
-    if (this.#selectedObject === object) this.#selectedObject = null;
     this.#needBoundsCompute = true;
   }
-
   setAmbientLight(color: string | THREE.Color, intensity: number): void {
     this.#ambientLight.color.set(color);
     this.#ambientLight.intensity = intensity;
