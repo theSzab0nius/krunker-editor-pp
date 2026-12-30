@@ -1,21 +1,30 @@
 import * as THREE from 'three/webgpu';
-import * as CONFIG from './config.ts';
 import type { RenderEngine } from './render.ts';
+import { Settings, type Schema } from './settings.ts';
+import type { Action } from './controls.ts';
+
+const playerSchema = {
+  slowSpeed: { type: 'number', label: 'Slow Speed', default: 10, min: 1, max: 10000, step: 1 },
+  normalSpeed: { type: 'number', label: 'Normal Speed', default: 70, min: 1, max: 10000, step: 1 },
+  fastSpeed: { type: 'number', label: 'Fast Speed', default: 500, min: 0.001, max: 10000, step: 1 },
+} as const satisfies Schema;
 
 const pitchClamp = Math.PI / 2 - 0.001;
+
 
 export type MovementMode = 'editor' | 'game';
 
 export class Player {
-  readonly options: CONFIG.PlayerOptions;
+  readonly settings: Settings<typeof playerSchema>;
+  
   readonly #camera: THREE.PerspectiveCamera;
 
   readonly #position = new THREE.Vector3();
   readonly #rotation = new THREE.Euler(0, 0, 0, 'YXZ');
   readonly #tempMove = new THREE.Vector3;
 
-  constructor(renderEngine: RenderEngine, options: Partial<CONFIG.PlayerOptions> = {}) {
-    this.options = {...CONFIG.DefaultPlayerOptions, ...options};
+  constructor(renderEngine: RenderEngine) {
+    this.settings = new Settings('settings.player', playerSchema)
     this.#camera = renderEngine.camera;
 
     this.#position.copy(this.#camera.position);
@@ -33,8 +42,8 @@ export class Player {
     this.#camera.quaternion.setFromEuler(this.#rotation);
   }
 
-  #editorMovement(actions: CONFIG.Action[], delta: number): void {
-    const axis = (positive: CONFIG.Action, negative: CONFIG.Action): number => {
+  #editorMovement(actions: Action[], delta: number): void {
+    const axis = (positive: Action, negative: Action): number => {
       return Number(actions.includes(positive)) - Number(actions.includes(negative));
     }
 
@@ -46,9 +55,9 @@ export class Player {
 
     if (move.lengthSq() === 0) return;
 
-    let speed = this.options.normalSpeed;
-    if (actions.includes('speed')) speed = this.options.fastSpeed;
-    if (actions.includes('slow'))  speed = this.options.slowSpeed;
+    let speed = this.settings.get('normalSpeed');
+    if (actions.includes('speed')) speed = this.settings.get('fastSpeed');
+    if (actions.includes('slow'))  speed = this.settings.get('slowSpeed');
 
     move.normalize().multiplyScalar(speed * delta);
     move.applyEuler(this.#rotation);
@@ -57,7 +66,7 @@ export class Player {
     this.#camera.position.copy(this.#position);
   }
 
-  processActions(movementMode: MovementMode, actions: CONFIG.Action[], delta: number): void {
+  processActions(movementMode: MovementMode, actions: Action[], delta: number): void {
     if (movementMode === 'editor') this.#editorMovement(actions, delta);
     // else if (movementMode === 'game') this.#gameMovement();
   }

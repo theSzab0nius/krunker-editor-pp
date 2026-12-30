@@ -1,10 +1,22 @@
 import * as THREE from 'three/webgpu';
-import * as CONFIG from './config.ts';
+import { Settings, type Schema } from './settings.ts';
 
-type FrameHandler = (delta: number, time: number) => void
+const NEAR_PLANE = 0.1;
+
+const renderSchema = {
+  fov: { type: 'number', label: 'Field of View', default: 90, min: 60, max: 150, step: 5 },
+  far: { type: 'number', label: 'Render Distance', default: 20000, min: 100, max: 100000, step: 100 },
+  antialias: { type: 'boolean', label: 'Antialiasing', default: true, needsReload: true },
+  forceWebGL: { type: 'boolean', label: 'Force WebGL', default: false, needsReload: true },
+  reversedDepthBuffer: { type: 'boolean', label: 'Reversed depth buffer', default: true, needsReload: true },
+} as const satisfies Schema;
+
+type FrameHandler = (delta: number, time: number) => void;
 
 export class RenderEngine {
-  readonly options: CONFIG.RenderEngineOptions;
+  readonly settings: Settings<typeof renderSchema>;
+  readonly #settingUnbinders: (() => void)[] = [];
+
   readonly container: HTMLElement; 
 
   readonly scene: THREE.Scene;
@@ -15,38 +27,42 @@ export class RenderEngine {
   readonly #frameHandlers = new Map<string, FrameHandler>();
   #lastTime: number | null = null;
 
-  constructor(options: Partial<CONFIG.RenderEngineOptions> = {}, container: HTMLElement = document.body) {
-    this.options = {...CONFIG.DefaultRenderEngineOptions, ...options};
+  constructor(container: HTMLElement = document.body) {
+    this.settings = new Settings('settings.render', renderSchema);
     this.container = container;
 
+    // scene and camera
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(
-      this.options.fov, 
+      this.settings.get('fov'), 
       window.innerWidth / window.innerHeight, 
-      this.options.near, 
-      this.options.far,
+      NEAR_PLANE, 
+      this.settings.get('far'),
     );
 
-    this.renderer = new THREE.WebGPURenderer({ 
-      reversedDepthBuffer: this.options.reversedDepthBuffer,
-      forceWebGL: this.options.forceWebGL, 
-      antialias: this.options.antialias,
+    // renderer
+    this.renderer = new THREE.WebGPURenderer({
+      reversedDepthBuffer: this.settings.get('reversedDepthBuffer'),
+      forceWebGL: this.settings.get('forceWebGL'),
+      antialias: this.settings.get('antialias'),
     });
     this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
-    
-    this.#resize();
     container.appendChild(this.renderer.domElement);
-    window.addEventListener('resize', this.#resize);
+    this.#resize();
 
+    // setting changes
+    this.#settingUnbinders.push(
+      this.settings.bind('fov', (v) => this.#setCamera('fov', v)),
+      this.settings.bind('far', (v) => this.#setCamera('far', v)),
+    );
+
+    window.addEventListener('resize', this.#resize);
     this.renderer.setAnimationLoop(this.#update);
   }
 
-  addFrameHandler(label: string, handler: FrameHandler): void {
-    this.#frameHandlers.set(label, handler);
-  }
-
-  removeFrameHandler(label: string): void {
-    this.#frameHandlers.delete(label);
+  #setCamera(key: 'fov' | 'far', value: number): void {
+    this.camera[key] = value;
+    this.camera.updateProjectionMatrix();
   }
 
   #update = (timeMs: number): void => {
@@ -72,7 +88,16 @@ export class RenderEngine {
     this.renderer.setSize(width, height);
   };
 
+  addFrameHandler(label: string, handler: FrameHandler): void {
+    this.#frameHandlers.set(label, handler);
+  }
+
+  removeFrameHandler(label: string): void {
+    this.#frameHandlers.delete(label);
+  }
+
   dispose(): void {
+    this.#settingUnbinders.forEach((unbind) => unbind());
     this.renderer.setAnimationLoop(null);
     window.removeEventListener('resize', this.#resize);
     this.renderer.domElement.remove();
