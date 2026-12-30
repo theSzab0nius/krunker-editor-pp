@@ -18,8 +18,7 @@ if (!scriptButton) {
 let scriptWindow: Window | null = null;
 setupScriptButton(scriptButton, scriptWindow);
 
-
-const renderer = new RenderEngine({}, canvasArea);
+const renderer = new RenderEngine(canvasArea);
 
 const player = new Player(renderer);
 player.setPosition(0, 0, 200);
