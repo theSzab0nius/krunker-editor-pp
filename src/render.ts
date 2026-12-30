@@ -22,7 +22,6 @@ export class RenderEngine {
   readonly scene: THREE.Scene;
   readonly camera: THREE.PerspectiveCamera;
   readonly renderer: THREE.WebGPURenderer;
-
   
   readonly #frameHandlers = new Map<string, FrameHandler>();
   #lastTime: number | null = null;
